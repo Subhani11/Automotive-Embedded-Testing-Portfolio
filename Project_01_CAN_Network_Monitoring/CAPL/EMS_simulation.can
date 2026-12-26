@@ -1,0 +1,35 @@
+/*@!Encoding:1252*/
+/*
+Our first program will:
+- Initialize engine speed to 1,000 RPM.
+- Set vehicle speed to 0 km/h.
+- Set gear to 0.
+- Set ignition status to ON.
+- Transmit EMS_Data01 every 100 ms.
+*/
+
+variables
+{
+  msTimer ems_timer;
+  message EMS_Data01 ems;
+}
+
+on start
+{
+
+  ems.Vehicle_Speed =0;
+  ems.Engine_Speed = 4000;
+  ems.Gear = 0;
+  ems.Ignition_Status = 1;
+  
+  write("EMS Simulation Started");
+  
+  setTimer(ems_timer,100);
+}
+
+on timer ems_timer 
+{
+  output(ems);
+
+  setTimer(ems_timer,100);
+}

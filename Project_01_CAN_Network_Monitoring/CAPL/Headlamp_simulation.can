@@ -1,0 +1,27 @@
+/*@!Encoding:1252*/
+
+
+variables
+{
+  message Headlamp_Data01 msgLamp;
+  msTimer lampTimer;
+}
+
+on start
+{
+  msgLamp.Low_Beam = 1;
+  msgLamp.High_Beam = 0;
+  msgLamp.DRL = 1;
+  msgLamp.Lamp_Fault = 0;
+
+  write("Headlamp Simulation Started");
+
+  setTimer(lampTimer, 100);
+}
+
+on timer lampTimer
+{
+  output(msgLamp);
+
+  setTimer(lampTimer, 100);
+}

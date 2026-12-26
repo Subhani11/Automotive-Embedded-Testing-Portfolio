@@ -1,0 +1,26 @@
+/*@!Encoding:1252*/
+
+
+variables
+{
+  message Cluster_Data01 msgCluster;
+  msTimer clusterTimer;
+}
+
+on start
+{
+  msgCluster.Display_Speed = 60;
+  msgCluster.Warning_Lamp = 0;
+  msgCluster.Display_Gear = 2;
+
+  write("Cluster Simulation Started");
+
+  setTimer(clusterTimer, 100);
+}
+
+on timer clusterTimer
+{
+  output(msgCluster);
+
+  setTimer(clusterTimer, 100);
+}
