@@ -5,6 +5,7 @@ variables
 {
   message Cluster_Data01 msgCluster;
   msTimer clusterTimer;
+  int alive_counter;
 }
 
 on start
@@ -12,6 +13,9 @@ on start
   msgCluster.Display_Speed = 60;
   msgCluster.Warning_Lamp = 0;
   msgCluster.Display_Gear = 2;
+  msgCluster.Cluster_AliveCounter =0;
+  
+  alive_counter=0;
 
   write("Cluster Simulation Started");
 
@@ -20,6 +24,18 @@ on start
 
 on timer clusterTimer
 {
+  if(alive_counter<255)
+  {
+    alive_counter ++;
+  }
+  
+  else
+  {
+    alive_counter = 0;
+  }
+  
+  msgCluster.Cluster_AliveCounter = alive_counter;
+  
   output(msgCluster);
 
   setTimer(clusterTimer, 100);
