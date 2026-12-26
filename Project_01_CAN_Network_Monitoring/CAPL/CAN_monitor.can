@@ -1,0 +1,172 @@
+/*@!Encoding:1252*/
+variables
+{
+  //message counters
+  int ems_msg_cnt,abs_msg_cnt,clu_msg_cnt,hl_msg_cnt;
+  
+  //timeout timeout_flags
+  int ems_timeout_flag,abs_timeout_flag,clu_timeout_flag,hl_timeout_flag;
+  msTimer ems_timeout,abs_timeout,clu_timeout,hl_timeout;
+  
+  //cycle time measurement
+  long ems_prev_cyc_tym, ems_cur_cyc_tym, ems_cyc_time;
+  int first_msg_received;
+}
+
+void calculate_cycle_time()
+{
+  if(first_msg_received ==0 )
+  {
+    ems_cur_cyc_tym = timeNow()/100;
+    first_msg_received = 1;
+  }
+    
+  else
+  {
+    ems_prev_cyc_tym = ems_cur_cyc_tym;
+    ems_cur_cyc_tym = timeNow()/100;
+    ems_cyc_time = ems_cur_cyc_tym - ems_prev_cyc_tym;
+    if (ems_cyc_time< 90)
+    {
+       write("EMS CYCLE TIME TOO SHORT: %d ms", ems_cyc_time);
+    }
+    
+    else if(ems_cyc_time>110)
+    {
+       write("EMS CYCLE TIME TOO LONG: %d ms", ems_cyc_time);
+    }
+    
+    else 
+    {
+       write("EMS CYCLE TIME OK: %d ms", ems_cyc_time);
+    }
+  }
+}
+
+on start
+{
+  //message counters
+  ems_msg_cnt = 0;
+  abs_msg_cnt = 0;
+  clu_msg_cnt = 0;
+  hl_msg_cnt = 0;
+  
+  //timeout timeout_flags
+  ems_timeout_flag = 0;
+  abs_timeout_flag = 0;
+  clu_timeout_flag = 0;
+  hl_timeout_flag = 0; 
+  setTimer(ems_timeout,300);
+  setTimer(abs_timeout,100);
+  setTimer(clu_timeout,300);
+  setTimer(hl_timeout,300);
+  
+  //cycle time measurement
+  ems_cur_cyc_tym = 0;
+  ems_prev_cyc_tym = 0;
+  first_msg_received =0;
+  
+  
+}
+
+on message EMS_Data01
+{
+  
+  if(ems_timeout_flag == 1)
+  {
+    ems_timeout_flag =0;
+    write("EMS communication restored");
+  }
+  setTimer(ems_timeout,300);
+  //write("EMS msg received");
+  ems_msg_cnt++;
+  //cycle time
+  calculate_cycle_time();
+}
+
+on message ABS_Data01
+{
+  if(abs_timeout_flag == 1)
+  {
+    abs_timeout_flag =0;
+    write("ABS communication restored");
+  }
+  setTimer(abs_timeout,100);
+  //write("ABS msg received");
+  abs_msg_cnt++;
+}
+
+on message Cluster_Data01
+{
+  if(clu_timeout_flag == 1)
+  {
+    clu_timeout_flag =0;
+    write("Cluster communication restored");
+  }
+  setTimer(clu_timeout,300);
+  //write("Cluster msg received");
+  clu_msg_cnt++;
+}
+
+on message Headlamp_Data01
+{
+  if(hl_timeout_flag == 1)
+  {
+    hl_timeout_flag =0;
+    write("Head lamp communication restored");
+  }
+  setTimer(hl_timeout,300);
+  //write("Headlamp msg received");
+  hl_msg_cnt++;
+}
+
+
+on timer ems_timeout
+{
+  if(ems_timeout_flag == 0)
+  {
+    ems_timeout_flag =1;
+    write("EMS communication lost");
+    first_msg_received = 0;
+  }
+}
+
+on timer abs_timeout
+{
+  if(abs_timeout_flag == 0)
+  {
+    abs_timeout_flag =1;
+    write("ABS communication lost");
+  }
+}
+
+on timer clu_timeout
+{
+  if(clu_timeout_flag == 0)
+  {
+    clu_timeout_flag =1;
+    write("Cluster communication lost");
+  }
+}
+
+on timer hl_timeout
+{
+  if(hl_timeout_flag == 0)
+  {
+    hl_timeout_flag =1;
+    write("Headlamp communication lost");
+  }
+}
+
+
+
+
+
+
+on stopMeasurement
+{
+  write("EMS_Data01 received : %d times",ems_msg_cnt);
+  write("ABS_Data01 received : %d times",abs_msg_cnt);
+  write("Cluster_Data01 received : %d times",clu_msg_cnt);
+  write("Headlamp_Data01 received : %d times",hl_msg_cnt);
+}
