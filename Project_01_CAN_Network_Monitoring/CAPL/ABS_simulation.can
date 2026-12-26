@@ -1,0 +1,36 @@
+/*@!Encoding:1252*/
+/*
+Signal values
+Signal	    Physical value	Raw value
+Wheel_Speed	60 km/h	       6000
+ABS_Active	0	              0
+Brake_Pressure	20 bar	200
+*/
+
+
+
+/*@!Encoding:1252*/
+
+variables
+{
+  message ABS_Data01 msgABS;
+  msTimer absTimer;
+}
+
+on start
+{
+  msgABS.Wheel_Speed = 6000;
+  msgABS.ABS_Active = 0;
+  msgABS.Brake_Pressure = 200;
+
+  write("ABS Simulation Started");
+
+  setTimer(absTimer, 20);
+}
+
+on timer absTimer
+{
+  output(msgABS);
+
+  setTimer(absTimer, 20);
+}
