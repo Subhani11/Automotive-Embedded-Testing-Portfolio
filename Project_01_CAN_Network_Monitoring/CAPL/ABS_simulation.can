@@ -15,6 +15,7 @@ variables
 {
   message ABS_Data01 msgABS;
   msTimer absTimer;
+  int alive_counter;
 }
 
 on start
@@ -22,6 +23,9 @@ on start
   msgABS.Wheel_Speed = 6000;
   msgABS.ABS_Active = 0;
   msgABS.Brake_Pressure = 200;
+  msgABS.ABS_AliveCounter=0;
+  
+  alive_counter=0;
 
   write("ABS Simulation Started");
 
@@ -30,6 +34,20 @@ on start
 
 on timer absTimer
 {
+  
+  if(alive_counter<255)
+  {
+    alive_counter ++;
+  }
+  
+  else
+  {
+    alive_counter = 0;
+  }
+  
+  msgABS.ABS_AliveCounter = alive_counter;
+  
+  
   output(msgABS);
 
   setTimer(absTimer, 20);
