@@ -12,6 +12,7 @@ variables
 {
   msTimer ems_timer;
   message EMS_Data01 ems;
+  int alive_counter;
 }
 
 on start
@@ -21,6 +22,9 @@ on start
   ems.Engine_Speed = 4000;
   ems.Gear = 0;
   ems.Ignition_Status = 1;
+  ems.EMS_AliveCounter =0;
+  
+  alive_counter=0;
   
   write("EMS Simulation Started");
   
@@ -29,6 +33,17 @@ on start
 
 on timer ems_timer 
 {
+  if(alive_counter<255)
+  {
+    alive_counter ++;
+  }
+  
+  else
+  {
+    alive_counter = 0;
+  }
+  
+  ems.EMS_AliveCounter = alive_counter;
   output(ems);
 
   setTimer(ems_timer,100);
