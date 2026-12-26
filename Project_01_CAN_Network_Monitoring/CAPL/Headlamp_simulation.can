@@ -5,6 +5,7 @@ variables
 {
   message Headlamp_Data01 msgLamp;
   msTimer lampTimer;
+  int alive_counter;
 }
 
 on start
@@ -13,6 +14,9 @@ on start
   msgLamp.High_Beam = 0;
   msgLamp.DRL = 1;
   msgLamp.Lamp_Fault = 0;
+  msgLamp.Lamp_AliveCounter=0;
+  
+  alive_counter=0;
 
   write("Headlamp Simulation Started");
 
@@ -21,6 +25,21 @@ on start
 
 on timer lampTimer
 {
+  
+  
+    if(alive_counter<255)
+  {
+    alive_counter ++;
+  }
+  
+  else
+  {
+    alive_counter = 0;
+  }
+  
+  msgLamp.Lamp_AliveCounter = alive_counter;
+  
+  
   output(msgLamp);
 
   setTimer(lampTimer, 100);
