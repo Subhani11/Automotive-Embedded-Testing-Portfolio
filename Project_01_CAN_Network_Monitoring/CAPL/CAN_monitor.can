@@ -1,160 +1,348 @@
 /*@!Encoding:1252*/
 variables
 {
+  
+  int i;
+  
+  
   //message counters
-  int ems_msg_cnt,abs_msg_cnt,clu_msg_cnt,hl_msg_cnt;
+  int msg_cnt[4];
   
   //timeout timeout_flags
-  int ems_timeout_flag,abs_timeout_flag,clu_timeout_flag,hl_timeout_flag;
+  int timeout_flag[4];
   msTimer ems_timeout,abs_timeout,clu_timeout,hl_timeout;
   
-  //cycle time measurement
-  long ems_prev_cyc_tym, ems_cur_cyc_tym, ems_cyc_time;
-  int first_msg_received;
+  //cycle time measurement  
+  int first_msg_received[4];
+  long prev_cyc_time[4],cur_cyc_time[4],cyc_time[4],min_cyc_time[4],max_cyc_time[4];
+  int short_cycle_count[4],long_cycle_count[4];
+  
+  
+  //alive counter check
+  int previous_counter[4],counter_error_count[4],first_counter_received [4];
 }
 
-void calculate_cycle_time()
+
+//cycle time calculation
+void calculate_cycle_time(int ecu_index)
 {
-  if(first_msg_received ==0 )
+  if (first_msg_received[ecu_index]==0)
   {
-    ems_cur_cyc_tym = timeNow()/100;
-    first_msg_received = 1;
+    prev_cyc_time[ecu_index] = timeNow()/100;
+    first_msg_received[ecu_index]=1;    
   }
-    
   else
   {
-    ems_prev_cyc_tym = ems_cur_cyc_tym;
-    ems_cur_cyc_tym = timeNow()/100;
-    ems_cyc_time = ems_cur_cyc_tym - ems_prev_cyc_tym;
-    if (ems_cyc_time< 90)
+    cur_cyc_time[ecu_index] = timeNow()/100;
+    cyc_time[ecu_index] = cur_cyc_time[ecu_index] - prev_cyc_time[ecu_index];
+    if (cyc_time[ecu_index]< min_cyc_time[ecu_index])
     {
-       write("EMS CYCLE TIME TOO SHORT: %d ms", ems_cyc_time);
+      write("ECU - %d CYCLE TIME TOO SHORT: %d ms", ecu_index,cyc_time[ecu_index]);
+      short_cycle_count[ecu_index]++;
     }
     
-    else if(ems_cyc_time>110)
+    else if(cyc_time[ecu_index]>max_cyc_time[ecu_index])
     {
-       write("EMS CYCLE TIME TOO LONG: %d ms", ems_cyc_time);
+      write("ECU - %d CYCLE TIME TOO LONG: %d ms",ecu_index,cyc_time[ecu_index]);
+      long_cycle_count[ecu_index]++;
     }
     
-    else 
-    {
-       write("EMS CYCLE TIME OK: %d ms", ems_cyc_time);
-    }
+    prev_cyc_time[ecu_index]= cur_cyc_time[ecu_index];
   }
 }
+
+
+
+
+
+
+// alive counter block
+
+
+void check_alive_counter(int ecu_index, int received_counter)
+{
+    int expected_counter;
+  
+    if(first_counter_received[ecu_index]==0)
+    {
+      first_counter_received[ecu_index] =1;
+      previous_counter[ecu_index] = received_counter;      
+    }
+    else
+    {
+      if(previous_counter[ecu_index]== 255)
+      {
+        expected_counter = 0;
+      }
+      
+      else
+      {
+        expected_counter = previous_counter[ecu_index] +1 ;
+      }
+      
+      if(expected_counter == received_counter)
+      {
+        //write("count valid for ecu[%d]",ecu_index);
+      }
+      
+      else
+      {
+        write("count error for ecu[%d]",ecu_index);
+        counter_error_count[ecu_index]++;
+      }
+      previous_counter[ecu_index] = received_counter;
+    }
+}
+
+//signal plausibility validation
+
+
 
 on start
 {
   //message counters
-  ems_msg_cnt = 0;
-  abs_msg_cnt = 0;
-  clu_msg_cnt = 0;
-  hl_msg_cnt = 0;
+  for(i=0;i<4;i++)
+  {
+    msg_cnt[i]=0;
+  }
   
   //timeout timeout_flags
-  ems_timeout_flag = 0;
-  abs_timeout_flag = 0;
-  clu_timeout_flag = 0;
-  hl_timeout_flag = 0; 
+   for(i =0; i<4;i++)
+  {
+    timeout_flag[i] = 0;
+  }
   setTimer(ems_timeout,300);
   setTimer(abs_timeout,100);
   setTimer(clu_timeout,300);
   setTimer(hl_timeout,300);
   
+
+  
   //cycle time measurement
-  ems_cur_cyc_tym = 0;
-  ems_prev_cyc_tym = 0;
-  first_msg_received =0;
+  for (i=0; i<4;i++)
+  {
+    first_msg_received[i]=0;
+    prev_cyc_time[i]=0;
+    cur_cyc_time[i]=0;
+    cyc_time[i]=0;
+    short_cycle_count[i]=0;
+    long_cycle_count[i]=0;
+  }
+  min_cyc_time[0] = 90;
+  min_cyc_time[1] = 18;
+  min_cyc_time[2] = 90;
+  min_cyc_time[3] = 90;
+  
+  max_cyc_time[0] = 110;
+  max_cyc_time[1] = 22;
+  max_cyc_time[2] = 110;
+  max_cyc_time[3] = 110;
   
   
+  //alive counter check
+   for(i =0; i<4;i++)
+  {
+    previous_counter[i] =0;
+    counter_error_count[i]=0;
+    first_counter_received[i]=0;
+  }
+
 }
 
 on message EMS_Data01
 {
   
-  if(ems_timeout_flag == 1)
+  if(timeout_flag[0] == 1)
   {
-    ems_timeout_flag =0;
+    timeout_flag[0] =0;
     write("EMS communication restored");
   }
   setTimer(ems_timeout,300);
   //write("EMS msg received");
-  ems_msg_cnt++;
+  msg_cnt[0]++;
   //cycle time
-  calculate_cycle_time();
+  calculate_cycle_time(0);
+  
+  
+  //alive counter
+  check_alive_counter(0,this.EMS_AliveCounter);
+  
+  //plausibility check
+  if(this.Engine_Speed<0 || this.Engine_Speed >24000)
+  {
+    write("INVALID ENGINE SPEED : %d",this.Engine_Speed);
+  }
+  
+  if(this.Vehicle_Speed<0 || this.Vehicle_Speed >250)
+  {
+    write("INVALID VEHICLE SPEED : %d",this.Vehicle_Speed);
+  }
+  
+  if(this.Gear<0 || this.Gear >6)
+  {
+    write("INVALID GEAR : %d",this.Gear);
+  }
+  
+  if(this.Ignition_Status<0 || this.Ignition_Status >1)
+  {
+    write("INVALID Ignition_Status : %d",this.Ignition_Status);
+  }
+  
+  
 }
 
 on message ABS_Data01
 {
-  if(abs_timeout_flag == 1)
+  if(timeout_flag[1] == 1)
   {
-    abs_timeout_flag =0;
+    timeout_flag[1] =0;
     write("ABS communication restored");
   }
   setTimer(abs_timeout,100);
   //write("ABS msg received");
-  abs_msg_cnt++;
+  msg_cnt[1]++;
+  
+  //cycle time
+  calculate_cycle_time(1);
+  
+    //alive counter
+  check_alive_counter(1,this.ABS_AliveCounter);
+  
+  //plausibility check
+  if(this.Wheel_Speed<0 || this.Wheel_Speed >30000)
+  {
+    write("INVALID Wheel Speed : %d",this.Wheel_Speed);
+  }
+  
+  if(this.Brake_Pressure<0 || this.Brake_Pressure >10000)
+  {
+    write("INVALID Brake Pressure : %d",this.Brake_Pressure);
+  }
+  
+  if(this.ABS_Active<0 || this.ABS_Active >1)
+  {
+    write("INVALID ABS Active : %d",this.ABS_Active);
+  }
+  
+  
 }
 
 on message Cluster_Data01
 {
-  if(clu_timeout_flag == 1)
+  if(timeout_flag[2] == 1)
   {
-    clu_timeout_flag =0;
+    timeout_flag[2] =0;
     write("Cluster communication restored");
   }
   setTimer(clu_timeout,300);
   //write("Cluster msg received");
-  clu_msg_cnt++;
+  msg_cnt[2]++;
+  
+  //cycle time
+  calculate_cycle_time(2);
+  
+    //alive counter
+  check_alive_counter(2,this.Cluster_AliveCounter);
+  
+    //plausibility check
+  if(this.Display_Speed<0 || this.Display_Speed >250)
+  {
+    write("INVALID Display Speed : %d",this.Display_Speed);
+  }
+  
+  if(this.Display_Gear<0 || this.Display_Gear >6)
+  {
+    write("INVALID Display Gear : %d",this.Display_Gear);
+  }
+  
+  if(this.Warning_Lamp<0 || this.Warning_Lamp >1)
+  {
+    write("INVALID Warning Lamp : %d",this.Warning_Lamp);
+  }
+  
+  
 }
 
 on message Headlamp_Data01
 {
-  if(hl_timeout_flag == 1)
+  if(timeout_flag[3] == 1)
   {
-    hl_timeout_flag =0;
+    timeout_flag[3] =0;
     write("Head lamp communication restored");
   }
   setTimer(hl_timeout,300);
   //write("Headlamp msg received");
-  hl_msg_cnt++;
+  msg_cnt[3]++;
+  
+  //cycle time
+  calculate_cycle_time(3);
+  
+    //alive counter
+  check_alive_counter(3,this.Lamp_AliveCounter);
+  
+  //plausibility check
+  if(this.High_Beam<0 || this.High_Beam >1)
+  {
+    write("INVALID High Beam : %d",this.High_Beam);
+  }
+    
+  if(this.Low_Beam<0 || this.Low_Beam >1)
+  {
+    write("INVALID Low Beam : %d",this.Low_Beam);
+  }
+  
+  if(this.DRL<0 || this.DRL >1)
+  {
+    write("INVALID DRL : %d",this.DRL);
+  }
+  
+  if(this.Lamp_Fault<0 || this.Lamp_Fault >1)
+  {
+    write("INVALID Lamp Fault : %d",this.Lamp_Fault);
+  }
+  
+  
+  
 }
 
 
 on timer ems_timeout
 {
-  if(ems_timeout_flag == 0)
+  if(timeout_flag[0] == 0)
   {
-    ems_timeout_flag =1;
+    timeout_flag[0] =1;
     write("EMS communication lost");
-    first_msg_received = 0;
+    first_msg_received[0]= 0;
   }
 }
 
 on timer abs_timeout
 {
-  if(abs_timeout_flag == 0)
+  if(timeout_flag[1] == 0)
   {
-    abs_timeout_flag =1;
+    timeout_flag[1] =1;
     write("ABS communication lost");
+    first_msg_received[1]= 0;
   }
 }
 
 on timer clu_timeout
 {
-  if(clu_timeout_flag == 0)
+  if(timeout_flag[2] == 0)
   {
-    clu_timeout_flag =1;
+    timeout_flag[2] =1;
     write("Cluster communication lost");
+    first_msg_received[2]= 0;
   }
 }
 
 on timer hl_timeout
 {
-  if(hl_timeout_flag == 0)
+  if(timeout_flag[3] == 0)
   {
-    hl_timeout_flag =1;
+    timeout_flag[3] =1;
     write("Headlamp communication lost");
+    first_msg_received[3]= 0;
   }
 }
 
@@ -165,8 +353,33 @@ on timer hl_timeout
 
 on stopMeasurement
 {
-  write("EMS_Data01 received : %d times",ems_msg_cnt);
-  write("ABS_Data01 received : %d times",abs_msg_cnt);
-  write("Cluster_Data01 received : %d times",clu_msg_cnt);
-  write("Headlamp_Data01 received : %d times",hl_msg_cnt);
+
+  for(i=0;i<4;i++)
+  {
+    if (i ==0)
+    {
+      write("EMS_Data01:");
+    }
+    
+    if (i ==1)
+    {
+      write("ABS_Data01:");
+    }
+    
+    if (i ==2)
+    {
+      write("Cluster_Data01:");
+    }
+    
+    if (i ==3)
+    {
+      write("Headlamp_Data01:");
+    }
+    write("Total received messages : %d",msg_cnt[i]);
+    write("Short cycle-time errors : %d",short_cycle_count[i]);
+    write("Long cycle-time errors : %d",long_cycle_count[i]);
+    write("Alive-counter errors : %d",counter_error_count[i]);
+  }
+
+ 
 }
