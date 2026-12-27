@@ -11,18 +11,18 @@ Our first program will:
 variables
 {
   msTimer ems_timer;
-  message EMS_Data01 ems;
+  message EMS_Data01 msgEMS;
   int alive_counter;
 }
 
 on start
 {
 
-  ems.Vehicle_Speed =0;
-  ems.Engine_Speed = 4000;
-  ems.Gear = 0;
-  ems.Ignition_Status = 1;
-  ems.EMS_AliveCounter =0;
+  msgEMS.Vehicle_Speed =0;
+  msgEMS.Engine_Speed = 4000;
+  msgEMS.Gear = 0;
+  msgEMS.Ignition_Status = 1;
+  msgEMS.EMS_AliveCounter =0;
   
   alive_counter=0;
   
@@ -43,8 +43,8 @@ on timer ems_timer
     alive_counter = 0;
   }
   
-  ems.EMS_AliveCounter = alive_counter;
-  output(ems);
+  msgEMS.EMS_AliveCounter = alive_counter;
+  output(msgEMS);
 
   setTimer(ems_timer,100);
 }
