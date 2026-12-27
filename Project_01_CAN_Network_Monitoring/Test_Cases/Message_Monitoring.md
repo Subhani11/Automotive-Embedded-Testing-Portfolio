@@ -41,8 +41,12 @@ The following ECU messages are monitored:
 
 ## 6. Actual Result
 
-[Record your actual observation here.]
+All four simulated ECU messages were received successfully by the CAN Monitor.
+Message counters incremented during the simulation.
+The CAN Trace displayed the expected CAN IDs:
+0x100, 0x101, 0x102 and 0x103.
+The monitoring summary displayed the received message counts for all four ECUs.
 
 ## 7. Test Status
 
-[PASS / FAIL — update after executing the test.]
+PASS
