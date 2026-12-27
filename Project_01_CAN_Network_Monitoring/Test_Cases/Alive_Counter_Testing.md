@@ -1,24 +1,42 @@
-# Alive Counter Monitoring – Test Cases
+# Test Case: Alive-Counter Monitoring
 
 ## 1. Objective
-Verify sequential alive-counter behavior for all four simulated ECUs.
+Verify that the CAN Monitor detects missing, repeated, or unexpected alive-counter values.
 
-## 2. Counter Configuration
+## 2. Alive-Counter Configuration
 
-| Message | Signal | Start Bit | Length | Range |
-|---|---|---:|---:|---|
-| EMS_Data01 | EMS_AliveCounter | 56 | 8 | 0–255 |
-| ABS_Data01 | ABS_AliveCounter | 56 | 8 | 0–255 |
-| Cluster_Data01 | Cluster_AliveCounter | 56 | 8 | 0–255 |
-| Headlamp_Data01 | Lamp_AliveCounter | 56 | 8 | 0–255 |
+| ECU | Alive-Counter Signal | Start Bit | Length |
+|---|---|---:|---:|
+| EMS | EMS_AliveCounter | 56 | 8 |
+| ABS | ABS_AliveCounter | 56 | 8 |
+| Cluster | Cluster_AliveCounter | 56 | 8 |
+| Headlamp | Lamp_AliveCounter | 56 | 8 |
 
-## 3. Planned Test Cases
+## 3. Counter Behaviour
+Each simulated ECU increments its 8-bit alive counter for every transmitted message.
 
-- AC_001: Verify counter increments on every transmission.
-- AC_002: Verify counter rollover from 255 to 0.
-- AC_003: Verify repeated counter detection.
-- AC_004: Verify unexpected counter sequence detection.
-- AC_005: Verify counter monitoring after communication recovery.
+Expected sequence: `0, 1, 2, ... 254, 255, 0, 1 ...`
 
-## 4. Test Results
-To be completed after CANoe validation.
+The counter wraps from 255 back to 0.
+
+## 4. Test Procedure
+1. Start all four ECU simulation nodes.
+2. Observe the alive-counter signals in CAN Trace.
+3. Verify that each counter increments with its message transmission.
+4. Verify rollover from 255 to 0.
+5. Introduce a repeated or skipped counter value in a simulation node.
+6. Observe the CAN Monitor for an alive-counter error.
+7. Verify that the error counter for the affected ECU increments.
+
+## 5. Expected Result
+- Normal sequential counter values should be accepted.
+- Counter rollover from 255 to 0 should be accepted.
+- Repeated or skipped counter values should be detected.
+- Each ECU should maintain independent counter-monitoring state.
+- Counter errors should be counted separately for each ECU.
+
+## 6. Actual Result
+Alive-counter transmission was implemented in all four ECU simulation nodes. A common CAPL validation function was implemented in the CAN Monitor using separate previous-counter values, first-reception flags, and error counters for each ECU. The implementation supports 8-bit rollover handling.
+
+## 7. Test Status
+Implementation completed. Confirm the injected repeated/skipped counter scenario before marking the fault-detection test PASS.
